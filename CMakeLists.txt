@@ -914,6 +914,22 @@ if(REQUIRE_WBCLIENT AND NOT WBCLIENT_FOUND)
         "Install the libwbclient development package, or omit -DREQUIRE_WBCLIENT=ON.")
 endif()
 
+# libgk identity resolver handler (optional).  Needs a prebuilt libgk native
+# (libevpl) client: prefix with include/gk/*.h and lib/libgk_evpl.a.
+option(CHIMERA_ENABLE_LIBGK "Build the libgk identity resolver handler" OFF)
+set(CHIMERA_LIBGK_ROOT "" CACHE PATH
+    "Prefix with include/gk and lib/libgk_evpl.a (libgk native build)")
+
+if(CHIMERA_ENABLE_LIBGK)
+    find_path(LIBGK_INCLUDE_DIR NAMES gk/identity_async.h
+              HINTS ${CHIMERA_LIBGK_ROOT}/include REQUIRED)
+    find_library(LIBGK_EVPL_LIBRARY NAMES gk_evpl
+                 HINTS ${CHIMERA_LIBGK_ROOT}/lib REQUIRED)
+    message(STATUS "libgk found - identity handler enabled (${LIBGK_EVPL_LIBRARY})")
+    add_definitions(-DHAVE_LIBGK=1)
+    set(CHIMERA_LIBGK_FOUND TRUE)
+endif()
+
 add_definitions(-DXDR_CUSTOM_IOVEC=${CHIMERA_EXT_SRC}/libevpl/src/rpc2/xdr_iovec.h)
 add_definitions(-DXDR_CUSTOM_DUMP=1)
 

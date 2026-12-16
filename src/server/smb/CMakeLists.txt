@@ -52,6 +52,16 @@ if(WBCLIENT_FOUND)
     target_link_libraries(chimera_smb ${WBCLIENT_LIBRARIES})
 endif()
 
+if(CHIMERA_LIBGK_FOUND)
+    target_sources(chimera_smb PRIVATE smb_libgk.c)
+    target_include_directories(chimera_smb PRIVATE ${LIBGK_INCLUDE_DIR})
+    # libgk_evpl.a contains C++20 objects (identity_async.cpp): the C++
+    # runtime must reach the final link of every chimera_smb consumer.
+    # Plain signature: chimera_smb's other target_link_libraries uses are
+    # plain too (CMake forbids mixing), and plain propagates to consumers.
+    target_link_libraries(chimera_smb ${LIBGK_EVPL_LIBRARY} stdc++)
+endif()
+
 install(TARGETS chimera_smb DESTINATION lib)
 
 if (NOT DISABLE_TESTS)
@@ -86,6 +96,19 @@ if (NOT DISABLE_TESTS)
     target_link_libraries(smb_lsarpc_names_test chimera_vfs evpl)
     add_test(NAME chimera/server/smb/lsarpc_names COMMAND smb_lsarpc_names_test)
     set_tests_properties(chimera/server/smb/lsarpc_names PROPERTIES LABELS "smb")
+
+    # Live identity test for the libgk resolver handler; compiles the module
+    # directly (pattern of smb_account_cache_test).  Exits 77 when the
+    # winbindd pipe is absent, so it is safe in any environment.
+    if(CHIMERA_LIBGK_FOUND)
+        add_executable(smb_libgk_test tests/smb_libgk_test.c smb_libgk.c)
+        target_include_directories(smb_libgk_test PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src ${LIBGK_INCLUDE_DIR}
+            ${URCU_INCLUDE_DIR})
+        target_link_libraries(smb_libgk_test evpl ${LIBGK_EVPL_LIBRARY} stdc++)
+        add_test(NAME chimera/server/smb/libgk_identity COMMAND smb_libgk_test)
+        set_tests_properties(chimera/server/smb/libgk_identity PROPERTIES LABELS "smb")
+    endif()
 
     add_subdirectory(tests)
 endif()

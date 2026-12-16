@@ -34,6 +34,7 @@
 #include "smb_internal.h"
 #include "smb_async_interim.h"
 #include "smb_wbclient.h"
+#include "smb_libgk.h"
 #include "smb_account_cache.h"
 #include "smb_procs.h"
 #include "smb_notify.h"
@@ -250,6 +251,16 @@ chimera_smb_server_init(
          * the default NSS handler. */
         chimera_vfs_identity_register_handler(vfs, smb_wbclient_identity_handler,
                                               NULL);
+
+#ifdef HAVE_LIBGK
+        /* libgk: same wire peer (winbindd pipe), ABI-v1 native client.
+         * Registered after winbind, so when both are available winbind
+         * answers first and libgk covers what it passes or cannot reach;
+         * handlers are tried in registration order and their answers are
+         * aggregated (see chimera_vfs_identity_run_handlers). */
+        chimera_vfs_identity_register_handler(vfs, smb_libgk_identity_handler,
+                                              NULL);
+#endif
 
         /* Winbind's answers to the LSARPC account lookups, kept by SID and by
          * name so repeated lookups do not go back to winbind. */
