@@ -105,7 +105,7 @@ if (NOT DISABLE_TESTS)
         target_include_directories(smb_libgk_test PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src ${LIBGK_INCLUDE_DIR}
             ${URCU_INCLUDE_DIR})
-        target_link_libraries(smb_libgk_test evpl ${LIBGK_EVPL_LIBRARY} stdc++)
+        target_link_libraries(smb_libgk_test evpl chimera_vfs ${LIBGK_EVPL_LIBRARY} stdc++)
         add_test(NAME chimera/server/smb/libgk_identity COMMAND smb_libgk_test)
         set_tests_properties(chimera/server/smb/libgk_identity PROPERTIES LABELS "smb")
     endif()

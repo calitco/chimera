@@ -502,7 +502,11 @@ smb_libgk_identity_handler(
         evpl_destroy(loop);
         return CHIMERA_VFS_IDENTITY_UNAVAILABLE;
     }
-    if (gk_client_query_capabilities(client) != UINT64_C(0xfe)) {
+    /* The handler needs the ABI-v1 identity set (operations 1-7, mask
+     * 0xfe).  Newer peers advertise additional operations (e.g. domain
+     * info, controller name), so accept any superset: require the
+     * identity bits, not exact equality. */
+    if ((gk_client_query_capabilities(client) & UINT64_C(0xfe)) != UINT64_C(0xfe)) {
         /* Peer does not speak the ABI-v1 identity set. */
         struct smb_libgk_call dummy;
         int done = 0;
