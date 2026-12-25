@@ -957,11 +957,31 @@ smb_wbclient_identity_handler(
             return wbc_fill_user(&sid, name, acct_user[0] ? acct_user : name,
                                  &out->user);
 
-        case CHIMERA_VFS_IDENTITY_BY_NAME:
+        case CHIMERA_VFS_IDENTITY_BY_NAME: {
+            const char *sep;
+            const char *domain = "";
+            char dom[CHIMERA_VFS_IDENTITY_ACCOUNT_NAME_MAX];
+            char bare[CHIMERA_VFS_IDENTITY_ACCOUNT_NAME_MAX];
             if (!name) {
                 return CHIMERA_VFS_IDENTITY_UNAVAILABLE;
             }
-            wbc_err = wbcLookupName("", name, &sid, &sid_type);
+            /* A bare name needs a domain: winbindd rejects an empty domain
+             * for lookups (WBC_ERR_DOMAIN_NOT_FOUND).  Use the qualifier
+             * when the caller supplied one, else the domain the handler
+             * was registered with, else the empty domain. */
+            sep = strchr(name, '\\');
+            if (sep) {
+                size_t dlen = (size_t)(sep - name);
+                if (dlen >= sizeof(dom)) dlen = sizeof(dom) - 1;
+                memcpy(dom, name, dlen);
+                dom[dlen] = '\0';
+                domain = dom;
+                snprintf(bare, sizeof(bare), "%s", sep + 1);
+                name = bare;
+            } else if (private_data && *(const char *)private_data) {
+                domain = (const char *)private_data;
+            }
+            wbc_err = wbcLookupName(domain, name, &sid, &sid_type);
             if (wbc_err != WBC_ERR_SUCCESS) {
                 return wbc_status(wbc_err, "wbcLookupName");
             }
@@ -985,6 +1005,7 @@ smb_wbclient_identity_handler(
             /* Winbind has just resolved the caller's name: it names the user
              * when there is no passwd entry. */
             return wbc_fill_user(&sid, sidbuf, name, &out->user);
+        } // CHIMERA_VFS_IDENTITY_BY_NAME
 
         case CHIMERA_VFS_IDENTITY_SID_TO_ACCOUNT:
             if (!name) {
@@ -1005,6 +1026,13 @@ smb_wbclient_identity_handler(
                                            sizeof(acct_domain), acct_name,
                                            sizeof(acct_name)) < 0) {
                 return CHIMERA_VFS_IDENTITY_NOT_FOUND;
+            }
+            /* A bare name carries no domain; qualify it with the domain
+             * the handler was registered with, because winbindd rejects an
+             * empty domain for lookups. */
+            if (!acct_domain[0] && private_data && *(const char *)private_data) {
+                snprintf(acct_domain, sizeof(acct_domain), "%s",
+                         (const char *)private_data);
             }
             wbc_err = wbcLookupName(acct_domain, acct_name, &sid, &sid_type);
             if (wbc_err != WBC_ERR_SUCCESS) {

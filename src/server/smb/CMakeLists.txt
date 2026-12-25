@@ -100,6 +100,20 @@ if (NOT DISABLE_TESTS)
     # Live identity test for the libgk resolver handler; compiles the module
     # directly (pattern of smb_account_cache_test).  Exits 77 when the
     # winbindd pipe is absent, so it is safe in any environment.
+    # Live identity test for the winbind resolver handler; compiles the
+    # module directly (pattern of smb_account_cache_test).  Exits 77 when
+    # the winbindd pipe is absent, so it is safe in any environment.
+    if(WBCLIENT_FOUND)
+        add_executable(smb_wbclient_test tests/smb_wbclient_test.c smb_wbclient.c
+                       smb_lsarpc_names.c smb_account_cache.c)
+        target_include_directories(smb_wbclient_test PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src
+            ${WBCLIENT_INCLUDE_DIRS})
+        target_link_libraries(smb_wbclient_test chimera_vfs evpl ${WBCLIENT_LIBRARIES})
+        add_test(NAME chimera/server/smb/wbclient_identity COMMAND smb_wbclient_test)
+        set_tests_properties(chimera/server/smb/wbclient_identity PROPERTIES LABELS "smb")
+    endif()
+
     if(CHIMERA_LIBGK_FOUND)
         add_executable(smb_libgk_test tests/smb_libgk_test.c smb_libgk.c)
         target_include_directories(smb_libgk_test PRIVATE

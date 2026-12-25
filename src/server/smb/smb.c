@@ -248,9 +248,11 @@ chimera_smb_server_init(
 
         /* Register winbind as an identity-resolver miss handler so the VFS can
          * resolve real AD SIDs <-> uids (and uid -> real SID) on demand, behind
-         * the default NSS handler. */
+         * the default NSS handler.  The configured domain is the handler's
+         * private data: bare names are qualified against it, because
+         * winbindd rejects an empty domain for lookups. */
         chimera_vfs_identity_register_handler(vfs, smb_wbclient_identity_handler,
-                                              NULL);
+                                              shared->config.auth.winbind_domain);
 
 #ifdef HAVE_LIBGK
         /* libgk: same wire peer (winbindd pipe), ABI-v1 native client.
